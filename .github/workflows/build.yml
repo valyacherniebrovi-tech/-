@@ -27,10 +27,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup .NET
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Install Android workload
         run: dotnet workload install android
@@ -40,16 +40,16 @@ jobs:
           test -f DachaGame.csproj
           test -f AndroidManifest.xml
 
-      - name: Restore
+      - name: Restore dependencies
         run: dotnet restore DachaGame.csproj
 
       - name: Build APK
         run: |
           dotnet publish DachaGame.csproj \
-            -c Release \
-            -f net8.0-android \
+            --configuration Release \
+            --framework net10.0-android \
             -p:AndroidPackageFormat=apk \
-            -o ./publish
+            --output ./publish
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
