@@ -1,14 +1,12 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Android.Accounts;
 using Android.App;
+using Android.Accounts;
 using Android.Content;
 using Android.Content.PM;
 using Android.Graphics;
 using Android.Media;
 using Android.OS;
-using Android.Provider;
 using Android.Runtime;
 using Android.Views;
 using Android.Widget;
@@ -181,7 +179,6 @@ namespace StoroCompany.Dacha
             }
             catch
             {
-                // Если не удалось запустить через OpenFd, пробуем через FileStream/AssetDescriptor fallback
                 try
                 {
                     using var stream = Assets.Open("music.mp3");
@@ -273,7 +270,7 @@ namespace StoroCompany.Dacha
                     _lastTouchY = e.GetY();
                     _downX = _lastTouchX;
                     _downY = _lastTouchY;
-                    _downTime = Java.Lang.JavaSystem.CurrentMillis();
+                    _downTime = SystemClock.UptimeMillis();
                     return true;
 
                 case MotionEventActions.PointerDown:
