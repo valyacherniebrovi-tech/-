@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -31,7 +31,6 @@ jobs:
           os.makedirs("Assets", exist_ok=True)
           os.makedirs("Resources/drawable", exist_ok=True)
 
-          # 1. Copy base assets with exact source names from repository root
           shutil.copy2("file_00000000aa28920a88a07797de2793f4.png", "Assets/dacha_map.png")
           shutil.copy2("file_00000000a2e89210a2349638ae7b5bd9.png", "Assets/app_icon.png")
           shutil.copy2("file_00000000a2e89210a2349638ae7b5bd9.png", "Resources/drawable/app_icon.png")
@@ -39,7 +38,6 @@ jobs:
           shutil.copy2("file_00000000f4bc921091a8d4a65dc80ced.png", "Assets/loading_bg.png")
           shutil.copy2("Sunny Dacha Morning (1).mp3", "Assets/music.mp3")
 
-          # 2. Process sprite sheet: remove white background with soft anti-aliasing and slice
           sheet_path = "file_0000000067b49246a9bbde7e4a8c7bf3.png"
           img = Image.open(sheet_path).convert("RGBA")
           arr = np.array(img).astype(np.float32)
@@ -52,7 +50,6 @@ jobs:
           orig_a = a / 255.0
           alpha = alpha * orig_a
 
-          # Color decontamination for soft edge without white halo
           safe_a = np.maximum(alpha, 0.08)
           out_r = np.clip((r - (1.0 - alpha) * 255.0) / safe_a, 0, 255)
           out_g = np.clip((g - (1.0 - alpha) * 255.0) / safe_a, 0, 255)
@@ -61,7 +58,6 @@ jobs:
           out_rgba = np.stack([out_r, out_g, out_b, alpha * 255.0], axis=-1).astype(np.uint8)
           out_img = Image.fromarray(out_rgba, mode="RGBA")
 
-          # Connected components on dilated mask to get unified bounding boxes
           mask = out_rgba[..., 3] > 28
           struct = np.ones((15, 15), dtype=bool)
           dilated = ndimage.binary_dilation(mask, structure=struct)
@@ -72,8 +68,6 @@ jobs:
           for i, s in enumerate(sl):
               if s is None:
                   continue
-
-              # Proper slice indexing: sl[0].start, sl[0].stop and sl[1].start, sl[1].stop
               y0, y1 = s[0].start, s[0].stop
               x0, x1 = s[1].start, s[1].stop
 
@@ -96,7 +90,6 @@ jobs:
 
               objects.append((ty0, ty1, tx0, tx1))
 
-          # Merge boxes that overlap or nearly touch in the same row band
           def merge_boxes(boxes):
               changed = True
               while changed:
@@ -111,9 +104,7 @@ jobs:
                           if used[j]:
                               continue
                           by0, by1, bx0, bx1 = boxes[j]
-                          # Check vertical overlap
                           if min(y1, by1) - max(y0, by0) > 0.3 * min(y1 - y0, by1 - by0):
-                              # Check horizontal gap
                               if not (x1 + 12 < bx0 or bx1 + 12 < x0):
                                   y0 = min(y0, by0)
                                   y1 = max(y1, by1)
@@ -126,8 +117,6 @@ jobs:
               return boxes
 
           objects = merge_boxes(objects)
-
-          # Sort row-major: cluster into 4 rows by y center, then sort by x center
           if not objects:
               raise RuntimeError("No sprites found on sprite sheet!")
 
@@ -146,20 +135,14 @@ jobs:
                   rows.append([obj])
 
           rows.sort(key=lambda row: min(r[0] for r in row))
-
           ordered = []
           for row in rows:
               row.sort(key=lambda o: (o[2] + o[3]) / 2.0)
               ordered.extend(row)
 
-          print(f"Detected {len(ordered)} sprite objects on sheet.")
-
-          # If exact expected count differs, fall back to proportional grid slicing
           expected_count = 29
           if len(ordered) != expected_count:
-              print("Sprite count mismatch, performing fallback 4-row grid slicing...")
               ordered = []
-              # Row 0..2: 7 columns; Row 3: 8 columns
               row_counts = [7, 7, 7, 8]
               row_h = img.height / 4.0
               for r_idx, cols in enumerate(row_counts):
@@ -190,16 +173,16 @@ jobs:
               crop = out_img.crop((cx0, cy0, cx1, cy1))
               crop.save(f"Assets/sprite_{idx}.png")
 
-          print("Assets preparation completed successfully.")
+          print(f"Saved {len(ordered)} sprites to Assets/")
           PY
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Install Android workload
-        run: dotnet workload install android --skip-manifest-update
+        run: dotnet workload install android
 
       - name: Generate signing keystore
         run: |
@@ -218,7 +201,7 @@ jobs:
 
       - name: Build and Publish signed APK
         run: |
-          dotnet publish DachaGame.csproj -c Release -f net8.0-android \
+          dotnet publish DachaGame.csproj -c Release -f net10.0-android \
             -p:AndroidKeyStore=true \
             -p:AndroidSigningKeyStore=${{ github.workspace }}/dacha.keystore \
             -p:AndroidSigningKeyAlias=dacha \
@@ -230,5 +213,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DachaGame-Release-APK
-          path: bin/Release/net8.0-android/**/*.apk
+          path: bin/Release/net10.0-android/**/*.apk
           if-no-files-found: error
