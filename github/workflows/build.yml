@@ -3,24 +3,34 @@ name: Dacha Android Build
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
+    paths:
+      - '**'
+      - '.github/workflows/build.yml'
+
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install .NET 8
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -28,20 +38,31 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
-      - name: Restore project
+      - name: Check project
+        run: |
+          test -f DachaGame.csproj
+          test -f AndroidManifest.xml
+
+      - name: Restore dependencies
         run: dotnet restore DachaGame.csproj
 
-      - name: Build APK
+      - name: Build Android APK
         run: |
           dotnet publish DachaGame.csproj \
-            -c Release \
-            -f net8.0-android \
-            -p:AndroidPackageFormat=apk
+            --configuration Release \
+            --framework net8.0-android \
+            -p:AndroidPackageFormat=apk \
+            --output ./publish
+
+      - name: Check APK
+        run: |
+          find ./publish -type f -name "*.apk"
+          test -n "$(find ./publish -type f -name "*.apk")"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Dacha-Android-APK
-          path: bin/Release/net8.0-android/**/*.apk
+          path: publish/**/*.apk
           if-no-files-found: error
           retention-days: 14
