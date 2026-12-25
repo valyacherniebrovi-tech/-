@@ -1,10 +1,11 @@
 
 using Android.App;
 using Android.OS;
+using Android.Views;
 using Android.Content.PM;
 using Android.Media;
-using Android.Views;
 using Android.Widget;
+using SkiaSharp.Views.Android;
 
 namespace DachaGame;
 
@@ -13,36 +14,36 @@ namespace DachaGame;
     MainLauncher = true,
     Exported = true,
     ScreenOrientation = ScreenOrientation.Landscape,
-    ConfigurationChanges = ConfigChanges.Orientation |
-                           ConfigChanges.ScreenSize |
-                           ConfigChanges.KeyboardHidden)]
+    ConfigurationChanges =
+        ConfigChanges.Orientation |
+        ConfigChanges.ScreenSize |
+        ConfigChanges.KeyboardHidden)]
 public class MainActivity : Activity
 {
-    private GameEngine? engine;
     private GameView? gameView;
     private MediaPlayer? music;
+    private GameEngine? engine;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
 
-        Window?.SetFlags(
-            WindowManagerFlags.Fullscreen,
-            WindowManagerFlags.Fullscreen);
-
         engine = new GameEngine(this);
+
         gameView = new GameView(this, engine);
+
+        SetContentView(gameView);
 
         engine.ProfileRequested += ShowProfile;
         engine.MusicRequested += StartMusic;
 
-        SetContentView(gameView);
         engine.Start();
     }
 
     private void ShowProfile()
     {
-        if (engine == null) return;
+        if (engine == null)
+            return;
 
         var nick = new EditText(this)
         {
@@ -53,48 +54,78 @@ public class MainActivity : Activity
         new AlertDialog.Builder(this)
             .SetTitle("Профиль дачника")
             .SetView(nick)
-            .SetPositiveButton("Сохранить", (_, _) =>
-            {
-                engine.Save.Nick =
-                    string.IsNullOrWhiteSpace(nick.Text)
-                    ? "Дачник"
-                    : nick.Text.Trim();
+            .SetPositiveButton(
+                "Сохранить",
+                (_, _) =>
+                {
+                    if (engine == null)
+                        return;
 
-                engine.SaveNow();
-                gameView?.Invalidate();
-            })
-            .SetNeutralButton("Повторить историю", (_, _) =>
-            {
-                engine.ReplayCutscene();
-            })
-            .SetNegativeButton("Закрыть", (_, _) => { })
+                    engine.Save.Nick =
+                        string.IsNullOrWhiteSpace(nick.Text)
+                        ? "Дачник"
+                        : nick.Text.Trim();
+
+                    engine.SaveNow();
+
+                    gameView?.Invalidate();
+                })
+            .SetNeutralButton(
+                "Повторить кат-сцену",
+                (_, _) =>
+                {
+                    engine?.ReplayCutscene();
+                    gameView?.Invalidate();
+                })
+            .SetNegativeButton(
+                "Закрыть",
+                (_, _) => { })
             .Show();
     }
 
     private void StartMusic()
     {
-        if (music != null) return;
+        if (music != null)
+            return;
+
+        MediaPlayer? player = null;
 
         try
         {
-            var afd = Assets?.OpenFd("Sunny Dacha Morning (1).mp3");
-            if (afd == null) return;
+            var assetManager = Assets;
 
-            music = new MediaPlayer();
-            music.SetDataSource(
+            using var afd = assetManager.OpenFd(
+                "Sunny Dacha Morning (1).mp3");
+
+            player = new MediaPlayer();
+
+            player.SetDataSource(
                 afd.FileDescriptor,
                 afd.StartOffset,
                 afd.Length);
-            afd.Close();
 
-            music.Looping = true;
-            music.SetVolume(0.65f, 0.65f);
-            music.Prepared += (_, _) => music?.Start();
-            music.PrepareAsync();
+            player.Looping = true;
+            player.SetVolume(0.65f, 0.65f);
+
+            player.Prepared += (_, _) =>
+            {
+                try
+                {
+                    player.Start();
+                }
+                catch
+                {
+                    // Музыка не должна останавливать игру.
+                }
+            };
+
+            music = player;
+
+            player.PrepareAsync();
         }
         catch
         {
-            music?.Release();
+            player?.Release();
             music = null;
         }
     }
@@ -102,7 +133,15 @@ public class MainActivity : Activity
     protected override void OnPause()
     {
         base.OnPause();
-        music?.Pause();
+
+        try
+        {
+            music?.Pause();
+        }
+        catch
+        {
+        }
+
         engine?.SaveNow();
     }
 
@@ -110,8 +149,17 @@ public class MainActivity : Activity
     {
         base.OnResume();
 
-        if (engine?.MusicStarted == true && music != null)
-            music.Start();
+        if (engine?.MusicStarted == true &&
+            music != null)
+        {
+            try
+            {
+                music.Start();
+            }
+            catch
+            {
+            }
+        }
 
         gameView?.Invalidate();
     }
@@ -119,8 +167,18 @@ public class MainActivity : Activity
     protected override void OnDestroy()
     {
         engine?.SaveNow();
-        music?.Release();
+
+        try
+        {
+            music?.Stop();
+            music?.Release();
+        }
+        catch
+        {
+        }
+
         music = null;
+
         base.OnDestroy();
     }
 }
