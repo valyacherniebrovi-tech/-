@@ -1,11 +1,13 @@
 
-<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <uses-sdk android:minSdkVersion="23" />
-  <application
-    android:allowBackup="true"
-    android:label="Дача"
-    android:supportsRtl="true"
-    android:theme="@android:style/Theme.Material.Light.NoActionBar">
-  </application>
+
+    <uses-sdk android:minSdkVersion="23" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Дача"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    </application>
+
 </manifest>
