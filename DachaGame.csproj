@@ -15,7 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkiaSharp.Views.Android" Version="2.88.9" />
+    <PackageReference Include="SkiaSharp.Views" Version="3.119.1" />
   </ItemGroup>
 
   <ItemGroup>
