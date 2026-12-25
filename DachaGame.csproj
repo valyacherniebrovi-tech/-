@@ -18,7 +18,7 @@
     <EnableLLVM>false</EnableLLVM>
     <AndroidLinkMode>None</AndroidLinkMode>
     <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
-    <NoWarn>$(NoWarn);CA1422;CS0618;XA4301;XA4211</NoWarn>
+    <NoWarn>$(NoWarn);CA1422;CS0618;XA4301;XA4211;XA4212</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
