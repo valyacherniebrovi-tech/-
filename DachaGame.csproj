@@ -8,16 +8,21 @@
     <RootNamespace>DachaGame</RootNamespace>
     <ApplicationId>com.storocompany.dacha</ApplicationId>
 
-    <ApplicationVersion>2</ApplicationVersion>
-    <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2</ApplicationDisplayVersion>
 
     <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>23</TargetPlatformMinVersion>
+
     <AndroidManifest>AndroidManifest.xml</AndroidManifest>
 
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 
-    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidUseAapt2>true</AndroidUseAapt2>
   </PropertyGroup>
 
   <ItemGroup>
