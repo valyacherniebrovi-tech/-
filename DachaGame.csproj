@@ -1,33 +1,27 @@
+
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
-    <RootNamespace>StoroCompany.Dacha</RootNamespace>
-    <AssemblyName>DachaGame</AssemblyName>
+    <RootNamespace>DachaGame</RootNamespace>
     <ApplicationId>com.storocompany.dacha</ApplicationId>
-    <ApplicationTitle>Дача</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <AndroidManifest>AndroidManifest.xml</AndroidManifest>
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
-    <AndroidPackageFormat>apk</AndroidPackageFormat>
-    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
-    <EnableLLVM>false</EnableLLVM>
-    <AndroidLinkMode>None</AndroidLinkMode>
-    <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
-    <NoWarn>$(NoWarn);CA1422;CS0618;XA4301;XA4211;XA4212</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <PackageReference Include="SkiaSharp.Views.Android" Version="2.88.9" />
   </ItemGroup>
 
   <ItemGroup>
-    <AndroidAsset Include="Assets\**\*" />
-    <AndroidResource Include="Resources\**\*" />
+    <AndroidAsset Include="*.png" />
+    <AndroidAsset Include="*.jpg" />
+    <AndroidAsset Include="*.jpeg" />
+    <AndroidAsset Include="*.webp" />
+    <AndroidAsset Include="*.mp3" />
   </ItemGroup>
 </Project>
