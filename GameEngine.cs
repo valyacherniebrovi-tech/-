@@ -181,7 +181,6 @@ namespace StoroCompany.Dacha
             LoadSave();
             LoadCustomAvatarIfExists();
 
-            // Base assets for splash/loading
             _logoBitmap = LoadBitmapSafe("storo_logo.png");
             _loadingBgBitmap = LoadBitmapSafe("loading_bg.png");
 
@@ -375,7 +374,6 @@ namespace StoroCompany.Dacha
             if (_tapRippleTimer > 0f)
                 _tapRippleTimer = Math.Max(0f, _tapRippleTimer - dt);
 
-            // Doors animation
             foreach (var door in _doors)
             {
                 if (door.Open < door.Target)
@@ -411,7 +409,6 @@ namespace StoroCompany.Dacha
 
         private void UpdateSplash(float dt)
         {
-            // 2.4 seconds total: fade in 0.7, hold 1.0, fade out 0.7
             if (_phaseTimer >= 2.4f)
             {
                 _phase = GamePhase.Loading;
@@ -432,7 +429,6 @@ namespace StoroCompany.Dacha
                 _currentTipIndex = (_currentTipIndex + 1) % _tips.Length;
             }
 
-            // Process load queue smoothly (2 steps per frame until done)
             int stepsThisFrame = 0;
             while (stepsThisFrame < 2 && _loadQueue.Count > 0)
             {
@@ -466,7 +462,6 @@ namespace StoroCompany.Dacha
         {
             _cutsceneTime += dt;
 
-            // Top gate open while entering, then auto close
             if (_cutsceneTime < 7.5f)
             {
                 _doors[0].Target = 1f;
@@ -487,14 +482,13 @@ namespace StoroCompany.Dacha
 
         private void UpdateGameplay(float dt)
         {
-            // Player character smooth movement
             float dx = _playerTargetRelPos.X - _playerRelPos.X;
             float dy = _playerTargetRelPos.Y - _playerRelPos.Y;
             float dist = (float)Math.Sqrt(dx * dx + dy * dy);
 
             if (dist > 0.004f)
             {
-                float speed = 0.22f; // relative map units per second
+                float speed = 0.22f;
                 float step = Math.Min(dist, speed * dt);
                 _playerRelPos = new SKPoint(
                     _playerRelPos.X + dx / dist * step,
@@ -510,7 +504,6 @@ namespace StoroCompany.Dacha
                 _playerWalkPhase = 0f;
             }
 
-            // Garden beds growth
             foreach (var bed in Save.Beds)
             {
                 if (bed.Stage == 2)
@@ -525,7 +518,6 @@ namespace StoroCompany.Dacha
                 }
             }
 
-            // Trees fruit ripening
             Save.TreeTimer += dt;
             if (Save.TreeFruitReady < 4 && Save.TreeTimer >= 15f)
             {
@@ -548,7 +540,6 @@ namespace StoroCompany.Dacha
 
         public void CancelInteractionDrag()
         {
-            // Блокируем случайные нажатия и сдвиги во время пинч-зума
         }
 
         public void OnDrag(float dx, float dy)
@@ -643,10 +634,7 @@ namespace StoroCompany.Dacha
 
         public void OnTap(float sx, float sy)
         {
-            if (_phase == GamePhase.Loading)
-                return;
-
-            if (_phase == GamePhase.Splash)
+            if (_phase == GamePhase.Loading || _phase == GamePhase.Splash)
                 return;
 
             if (_phase == GamePhase.IntroCutscene)
@@ -665,8 +653,6 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // Gameplay phase
-            // Profile button (top-left)
             float d = _density;
             var profileRect = new SKRect(12f * d, 12f * d, 240f * d, 74f * d);
             if (profileRect.Contains(sx, sy))
@@ -675,7 +661,6 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // Modal dialog
             if (_modalVisible)
             {
                 foreach (var btn in _modalButtonRects)
@@ -699,7 +684,6 @@ namespace StoroCompany.Dacha
             _tapRippleRel = rel;
             _tapRippleTimer = 0.45f;
 
-            // 1. Bathhouse
             if (Dist(rel, 0.55f, 0.22f) < 0.11f ||
                 Dist(rel, 0.55f, 0.20f) < 0.12f ||
                 _doors[2].RelRect.Contains(rel.X, rel.Y))
@@ -709,14 +693,12 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // 2. Green trash bin
             if (Dist(rel, 0.11f, 0.65f) < 0.08f)
             {
                 HandleTrashBinClick();
                 return;
             }
 
-            // 3. Bottom large gates
             if (_doors[1].RelRect.Contains(rel.X, rel.Y) || Dist(rel, 0.24f, 0.80f) < 0.10f)
             {
                 ToggleDoor(1);
@@ -724,7 +706,6 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // 4. Top-left gate
             if (_doors[0].RelRect.Contains(rel.X, rel.Y) || Dist(rel, 0.24f, 0.13f) < 0.075f)
             {
                 ToggleDoor(0);
@@ -732,7 +713,6 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // 5. Main house
             if (_doors[3].RelRect.Contains(rel.X, rel.Y) ||
                 Dist(rel, 0.36f, 0.37f) < 0.14f)
             {
@@ -741,24 +721,23 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // 6. Center water source (campfire, barrels, bathtub)
             if (Dist(rel, 0.60f, 0.37f) < 0.10f)
             {
                 HandleWaterSourceClick();
                 return;
             }
 
-            // 7. 6 Garden beds
             for (int i = 0; i < _bedRects.Length; i++)
             {
-                if (_bedRects[i].InflateCopy(0.018f).Contains(rel.X, rel.Y))
+                var b = _bedRects[i];
+                var hit = new SKRect(b.Left - 0.018f, b.Top - 0.018f, b.Right + 0.018f, b.Bottom + 0.018f);
+                if (hit.Contains(rel.X, rel.Y))
                 {
                     HandleGardenBedClick(i);
                     return;
                 }
             }
 
-            // 8. Apple & plum trees
             if (Dist(rel, 0.65f, 0.62f) < 0.16f ||
                 Dist(rel, 0.52f, 0.63f) < 0.11f ||
                 Dist(rel, 0.75f, 0.62f) < 0.11f)
@@ -767,7 +746,6 @@ namespace StoroCompany.Dacha
                 return;
             }
 
-            // 9. Neighbor behind right fence
             if (Dist(rel, 0.96f, 0.36f) < 0.085f)
             {
                 HandleNeighborClick();
@@ -1132,7 +1110,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawRect(0, 0, width, height, bg);
             }
 
-            // Затемнение снизу для читаемости
             using (var shade = new SKPaint
             {
                 Shader = SKShader.CreateLinearGradient(
@@ -1151,11 +1128,9 @@ namespace StoroCompany.Dacha
             float barX = (width - barW) * 0.5f;
             float barY = height - 118f * d;
 
-            // Wooden panel behind bar
             var panel = new SKRect(barX - 18f * d, barY - 52f * d, barX + barW + 18f * d, barY + barH + 24f * d);
             DrawPlayrixPanel(canvas, panel, 22f * d);
 
-            // Progress fill
             var innerBar = new SKRect(barX, barY, barX + barW, barY + barH);
             using (var bgPaint = new SKPaint
             {
@@ -1188,7 +1163,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawRoundRect(fillRect, fillRect.Height * 0.5f, fillRect.Height * 0.5f, fillPaint);
             }
 
-            // Border for bar
             using (var borderPaint = new SKPaint
             {
                 Style = SKPaintStyle.Stroke,
@@ -1200,7 +1174,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawRoundRect(innerBar, barH * 0.5f, barH * 0.5f, borderPaint);
             }
 
-            // Percentage text
             int percent = (int)Math.Round(Math.Clamp(_loadingProgress, 0f, 1f) * 100f);
             using (var pctPaint = new SKPaint
             {
@@ -1214,7 +1187,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawText($"{percent}%", barX + barW * 0.5f, barY - 16f * d, pctPaint);
             }
 
-            // Title & Tip
             using (var titlePaint = new SKPaint
             {
                 Color = new SKColor(0xFFFFE680),
@@ -1245,7 +1217,6 @@ namespace StoroCompany.Dacha
         {
             if (_mapBitmap == null) return;
 
-            // Фон вокруг карты (на случай портретного экрана)
             using (var bg = new SKPaint
             {
                 Shader = SKShader.CreateLinearGradient(
@@ -1260,7 +1231,6 @@ namespace StoroCompany.Dacha
 
             var mapRect = GetMapScreenRect();
 
-            // Map
             using (var mapPaint = new SKPaint
             {
                 IsAntialias = true,
@@ -1270,29 +1240,16 @@ namespace StoroCompany.Dacha
                 canvas.DrawBitmap(_mapBitmap, new SKRect(0, 0, _mapBitmap.Width, _mapBitmap.Height), mapRect, mapPaint);
             }
 
-            // 3D door openings
             for (int i = 0; i < _doors.Length; i++)
                 DrawDoorOpening(canvas, _doors[i]);
 
-            // Bed overlays
             DrawGardenOverlays(canvas);
-
-            // Trees fruit indicator
             DrawTreesOverlay(canvas);
-
-            // Bath trash badge
             DrawBathBadge(canvas);
-
-            // Trash bin highlight
             DrawTrashBinOverlay(canvas);
-
-            // Water source indicator
             DrawWaterOverlay(canvas);
-
-            // Neighbor indicator
             DrawNeighborOverlay(canvas);
 
-            // Tap ripple
             if (_tapRippleTimer > 0f)
             {
                 var p = MapToScreen(_tapRippleRel.X, _tapRippleRel.Y);
@@ -1307,7 +1264,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawCircle(p.X, p.Y, r, ripplePaint);
             }
 
-            // Characters
             if (_phase == GamePhase.IntroCutscene)
             {
                 DrawCutsceneCharacters(canvas);
@@ -1337,7 +1293,6 @@ namespace StoroCompany.Dacha
                 rel.Right * _mapBitmap.Width,
                 rel.Bottom * _mapBitmap.Height);
 
-            // Тёмный проём
             using (var dark = new SKPaint { Color = new SKColor(0xCC1C1410) })
             {
                 canvas.DrawRoundRect(destRect, 4f * _density, 4f * _density, dark);
@@ -1381,7 +1336,6 @@ namespace StoroCompany.Dacha
                 var p2 = MapToScreen(r.Right, r.Bottom);
                 var sr = new SKRect(p1.X, p1.Y, p2.X, p2.Y);
 
-                // Подсветка грядки
                 SKColor borderColor = bed.Stage == 3
                     ? new SKColor(0xFFFFD700)
                     : (bed.Stage == 1 ? new SKColor(0xFF7FD4FF) : new SKColor(0xFF9CE86B));
@@ -1390,17 +1344,15 @@ namespace StoroCompany.Dacha
                 {
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = (bed.Stage == 3 ? 4f : 2.5f) * _density,
-                    Color = borderColor.WithAlpha(210),
+                    Color = borderColor.WithAlpha((byte)210),
                     IsAntialias = true
                 };
                 canvas.DrawRoundRect(sr, 6f * _density, 6f * _density, border);
 
-                float mapWpx = _mapBitmap.Width * CurrentScale;
                 var badgeCenter = new SKPoint(sr.MidX, sr.Top - 14f * _density);
 
                 if (bed.Stage == 1)
                 {
-                    // Капля воды / росток
                     using var badgeBg = new SKPaint { Color = new SKColor(0xDD1F5D8A), IsAntialias = true };
                     canvas.DrawCircle(badgeCenter.X, badgeCenter.Y, 11f * _density, badgeBg);
                     using var txt = new SKPaint
@@ -1426,15 +1378,14 @@ namespace StoroCompany.Dacha
                 }
                 else if (bed.Stage == 3)
                 {
-                    // Готово к сбору — золотой бейдж + спрайт овоща
                     using var glow = new SKPaint
                     {
-                        Color = new SKColor(0xFFFFD700).WithAlpha(130),
+                        Color = new SKColor(0xFFFFD700).WithAlpha((byte)130),
                         IsAntialias = true
                     };
                     canvas.DrawCircle(badgeCenter.X, badgeCenter.Y, 16f * _density, glow);
 
-                    int iconIdx = 27 + (i % 2); // 27 = pumpkin, 28 = carrots
+                    int iconIdx = 27 + (i % 2);
                     if (iconIdx < _sprites.Length && _sprites[iconIdx] != null)
                     {
                         float s = 24f * _density;
@@ -1548,7 +1499,6 @@ namespace StoroCompany.Dacha
 
         private void DrawCutsceneCharacters(SKCanvas canvas)
         {
-            // Точки пути: верхняя левая калитка -> к дому/кострищу
             var path = new[]
             {
                 new SKPoint(0.24f, 0.13f),
@@ -1558,21 +1508,18 @@ namespace StoroCompany.Dacha
                 new SKPoint(0.43f, 0.44f)
             };
 
-            // Дедушка (2)
             {
                 float t = Math.Clamp((_cutsceneTime - 0.1f) / 6.5f, 0f, 1f);
                 var p = SamplePath(path, t * 0.9f);
                 DrawMapCharacter(canvas, 2, p, 0.105f, false, (float)Math.Sin(_cutsceneTime * 10f));
             }
 
-            // Бабушка (3)
             {
                 float t = Math.Clamp((_cutsceneTime - 0.7f) / 6.8f, 0f, 1f);
                 var p = SamplePath(path, t * 0.82f);
                 DrawMapCharacter(canvas, 3, p, 0.10f, false, (float)Math.Sin(_cutsceneTime * 10f + 1f));
             }
 
-            // Рыжий кот (8)
             {
                 float t = Math.Clamp((_cutsceneTime - 0.3f) / 5.8f, 0f, 1f);
                 var p = SamplePath(path, Math.Min(1f, t * 0.95f + 0.03f));
@@ -1642,7 +1589,6 @@ namespace StoroCompany.Dacha
             float aspect = bmp.Width / (float)Math.Max(1, bmp.Height);
             float targetW = targetH * aspect;
 
-            // Тень
             using (var shadow = new SKPaint { Color = new SKColor(0x48000000), IsAntialias = true })
             {
                 canvas.DrawOval(new SKRect(
@@ -1676,7 +1622,6 @@ namespace StoroCompany.Dacha
         {
             float d = _density;
 
-            // Верхнее затемнение
             using (var topShade = new SKPaint
             {
                 Shader = SKShader.CreateLinearGradient(
@@ -1689,7 +1634,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawRect(0, 0, width, height * 0.18f, topShade);
             }
 
-            // Кнопка "Пропустить >>"
             float btnW = 150f * d;
             float btnH = 44f * d;
             _skipButtonRect = new SKRect(width - btnW - 16f * d, 16f * d, width - 16f * d, 16f * d + btnH);
@@ -1714,7 +1658,6 @@ namespace StoroCompany.Dacha
             var boxRect = new SKRect(16f * d, height - boxH - 16f * d, width - 16f * d, height - 16f * d);
             DrawPlayrixPanel(canvas, boxRect, 20f * d);
 
-            // Портрет
             float portSize = Math.Min(boxRect.Height - 32f * d, 108f * d);
             var portRect = new SKRect(
                 boxRect.Left + 18f * d,
@@ -1724,7 +1667,6 @@ namespace StoroCompany.Dacha
 
             DrawSpriteInCircle(canvas, line.SpriteIndex, portRect);
 
-            // Имя и текст
             float textX = portRect.Right + 18f * d;
             float textMaxW = boxRect.Right - textX - 18f * d;
 
@@ -1767,7 +1709,6 @@ namespace StoroCompany.Dacha
         {
             float d = _density;
 
-            // Верхняя левая кнопка профиля
             var profileRect = new SKRect(12f * d, 12f * d, 240f * d, 74f * d);
             DrawPlayrixPanel(canvas, profileRect, 18f * d);
 
@@ -1798,13 +1739,11 @@ namespace StoroCompany.Dacha
                 canvas.DrawText("Профиль", avatarRect.Right + 8f * d, profileRect.MidY + 14f * d, subPaint);
             }
 
-            // Верхний правый HUD: монеты, силы, хлам
             float statW = 152f * d;
             float statH = 42f * d;
             float sx = width - statW - 12f * d;
             float sy = 12f * d;
 
-            // Монеты
             var coinsRect = new SKRect(sx, sy, sx + statW, sy + statH);
             DrawPlayrixPanel(canvas, coinsRect, 14f * d, new SKColor(0xFF9B6B2E), new SKColor(0xFF6B461A));
             using (var tp = new SKPaint
@@ -1818,7 +1757,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawText($"💰 {Save.Coins}", coinsRect.Left + 12f * d, coinsRect.MidY + 6f * d, tp);
             }
 
-            // Силы
             sy += statH + 8f * d;
             var energyRect = new SKRect(sx, sy, sx + statW, sy + statH);
             DrawPlayrixPanel(canvas, energyRect, 14f * d, new SKColor(0xFF4E8F3A), new SKColor(0xFF2F5E21));
@@ -1833,7 +1771,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawText($"⚡ {Save.Energy}/100", energyRect.Left + 12f * d, energyRect.MidY + 6f * d, tp);
             }
 
-            // Статус переноски хлама
             if (Save.CarriedTrash > 0)
             {
                 sy += statH + 8f * d;
@@ -1849,7 +1786,6 @@ namespace StoroCompany.Dacha
                 canvas.DrawText("🗑 В руках: хлам!", trashRect.Left + 10f * d, trashRect.MidY + 5f * d, tp);
             }
 
-            // Нижняя панель подсказки-задачи
             string task = GetCurrentTaskHint();
             var taskRect = new SKRect(16f * d, height - 52f * d, width - 16f * d, height - 12f * d);
             DrawPlayrixPanel(canvas, taskRect, 14f * d, new SKColor(0xE65A3B1E), new SKColor(0xE63E2611));
