@@ -9,20 +9,29 @@ namespace DachaGame;
 public sealed class GameView : SKCanvasView
 {
     private readonly GameEngine engine;
-    private readonly SKPaint paint = new() { IsAntialias = true };
+
+    private readonly SKPaint paint = new()
+    {
+        IsAntialias = true
+    };
+
     private readonly SKPaint text = new()
     {
         IsAntialias = true,
         Color = SKColors.White,
         Typeface = SKTypeface.FromFamilyName(
-            "sans-serif", SKFontStyle.Bold)
+            "sans-serif",
+            SKFontStyle.Bold)
     };
 
     private SKBitmap? map;
     private SKBitmap? logo;
     private SKBitmap? loading;
 
-    private float downX, downY, lastX, lastY;
+    private float downX;
+    private float downY;
+    private float lastX;
+    private float lastY;
     private bool dragging;
 
     private readonly ScaleGestureDetector scaleDetector;
@@ -32,7 +41,8 @@ public sealed class GameView : SKCanvasView
         engine = game;
 
         scaleDetector = new ScaleGestureDetector(
-            context, new ZoomListener(engine));
+            context,
+            new ZoomListener(engine));
 
         map = LoadImage(
             "file_00000000aa28920a88a07797de2793f4.png");
@@ -51,7 +61,11 @@ public sealed class GameView : SKCanvasView
         try
         {
             using var stream = Context.Assets?.Open(filename);
-            return stream == null ? null : SKBitmap.Decode(stream);
+
+            if (stream == null)
+                return null;
+
+            return SKBitmap.Decode(stream);
         }
         catch
         {
@@ -63,260 +77,353 @@ public sealed class GameView : SKCanvasView
     {
         engine.Update();
 
-        var canvas = e.Surface.Canvas;
-        float w = e.Info.Width;
-        float h = e.Info.Height;
+        SKCanvas canvas = e.Surface.Canvas;
+
+        float width = e.Info.Width;
+        float height = e.Info.Height;
 
         canvas.Clear(new SKColor(247, 241, 220));
 
         switch (engine.State)
         {
             case GameState.Splash:
-                DrawSplash(canvas, w, h);
+                DrawSplash(canvas, width, height);
                 break;
 
             case GameState.Loading:
-                DrawLoading(canvas, w, h);
+                DrawLoading(canvas, width, height);
                 break;
 
             case GameState.Cutscene:
-                DrawCutscene(canvas, w, h);
+                DrawCutscene(canvas, width, height);
                 break;
 
             case GameState.Playing:
-                DrawWorld(canvas, w, h);
+                DrawWorld(canvas, width, height);
                 break;
         }
 
         if (engine.MessageTime > 0)
-            DrawMessage(canvas, w, h);
+            DrawMessage(canvas, width, height);
 
         PostInvalidateDelayed(16);
     }
 
-    private void DrawSplash(SKCanvas c, float w, float h)
+    private void DrawSplash(SKCanvas canvas, float width, float height)
     {
-        c.Clear(new SKColor(250, 248, 239));
-
-        float pulse = (float)(
-            0.5 + 0.5 * Math.Sin(
-                DateTime.UtcNow.Millisecond / 1000.0 *
-                Math.PI * 2));
+        canvas.Clear(new SKColor(250, 248, 239));
 
         if (logo != null)
         {
-            paint.Color = SKColors.White.WithAlpha(
-                (byte)(150 + pulse * 105));
-
             DrawContain(
-                c, logo,
-                w * .27f, h * .22f,
-                w * .73f, h * .76f);
+                canvas,
+                logo,
+                width * 0.25f,
+                height * 0.20f,
+                width * 0.75f,
+                height * 0.76f);
         }
         else
         {
             text.Color = new SKColor(105, 75, 43);
             text.TextSize = 48;
-            c.DrawText("ДАЧА", w * .40f, h * .52f, text);
+            canvas.DrawText(
+                "ДАЧА",
+                width * 0.40f,
+                height * 0.52f,
+                text);
         }
 
         text.Color = new SKColor(130, 110, 80);
         text.TextSize = 18;
-        c.DrawText("StoroCompany", w * .42f, h * .88f, text);
 
-        paint.Color = SKColors.White;
+        canvas.DrawText(
+            "StoroCompany",
+            width * 0.42f,
+            height * 0.88f,
+            text);
+
         text.Color = SKColors.White;
     }
 
-    private void DrawLoading(SKCanvas c, float w, float h)
+    private void DrawLoading(SKCanvas canvas, float width, float height)
     {
         if (loading != null)
-            DrawCover(c, loading, w, h);
+            DrawCover(canvas, loading, width, height);
         else
-            c.Clear(new SKColor(239, 226, 195));
+            canvas.Clear(new SKColor(239, 226, 195));
 
-        float barW = w * .48f;
-        float barH = 24;
-        float x = (w - barW) / 2;
-        float y = h * .82f;
+        float barWidth = width * 0.48f;
+        float barHeight = 24;
+        float x = (width - barWidth) / 2;
+        float y = height * 0.82f;
 
         paint.Color = new SKColor(75, 48, 28);
-        c.DrawRoundRect(
-            new SKRect(x - 5, y - 5, x + barW + 5, y + barH + 5),
-            12, 12, paint);
+
+        canvas.DrawRoundRect(
+            new SKRect(
+                x - 5,
+                y - 5,
+                x + barWidth + 5,
+                y + barHeight + 5),
+            12,
+            12,
+            paint);
 
         paint.Color = new SKColor(222, 181, 104);
-        c.DrawRoundRect(
-            new SKRect(x, y, x + barW, y + barH),
-            9, 9, paint);
+
+        canvas.DrawRoundRect(
+            new SKRect(
+                x,
+                y,
+                x + barWidth,
+                y + barHeight),
+            9,
+            9,
+            paint);
 
         paint.Color = new SKColor(137, 83, 37);
-        c.DrawRoundRect(
-            new SKRect(x, y, x + barW * engine.Loading, y + barH),
-            9, 9, paint);
 
-        text.Color = new SKColors();
+        canvas.DrawRoundRect(
+            new SKRect(
+                x,
+                y,
+                x + barWidth * engine.Loading,
+                y + barHeight),
+            9,
+            9,
+            paint);
+
         text.Color = new SKColor(75, 48, 28);
         text.TextSize = 22;
 
         string percent = $"{(int)(engine.Loading * 100)}%";
-        c.DrawText(percent, w / 2 - 25, y + 58, text);
+
+        canvas.DrawText(
+            percent,
+            width / 2 - 25,
+            y + 58,
+            text);
 
         paint.Color = SKColors.White;
         text.Color = SKColors.White;
     }
 
-    private void DrawCutscene(SKCanvas c, float w, float h)
+    private void DrawCutscene(SKCanvas canvas, float width, float height)
     {
         if (loading != null)
-            DrawCover(c, loading, w, h);
+            DrawCover(canvas, loading, width, height);
         else
-            c.Clear(new SKColor(183, 197, 151));
+            canvas.Clear(new SKColor(183, 197, 151));
 
         paint.Color = new SKColor(32, 27, 20, 220);
-        c.DrawRect(0, h * .65f, w, h, paint);
+
+        canvas.DrawRect(
+            0,
+            height * 0.65f,
+            width,
+            height,
+            paint);
 
         text.Color = SKColors.White;
         text.TextSize = 29;
-        c.DrawText(
+
+        canvas.DrawText(
             "Добро пожаловать на дачу!",
-            w * .07f, h * .75f, text);
+            width * 0.07f,
+            height * 0.75f,
+            text);
 
         text.TextSize = 20;
-        c.DrawText(
+
+        canvas.DrawText(
             "Наша семья начинает новую жизнь за городом.",
-            w * .07f, h * .84f, text);
+            width * 0.07f,
+            height * 0.84f,
+            text);
 
         paint.Color = new SKColor(125, 79, 35);
-        c.DrawRoundRect(
-            new SKRect(w * .81f, h * .79f, w * .96f, h * .93f),
-            12, 12, paint);
+
+        canvas.DrawRoundRect(
+            new SKRect(
+                width * 0.81f,
+                height * 0.79f,
+                width * 0.96f,
+                height * 0.93f),
+            12,
+            12,
+            paint);
 
         text.TextSize = 18;
-        c.DrawText("Пропустить", w * .825f, h * .875f, text);
+
+        canvas.DrawText(
+            "Пропустить",
+            width * 0.825f,
+            height * 0.875f,
+            text);
 
         paint.Color = SKColors.White;
     }
 
-    private void DrawWorld(SKCanvas c, float w, float h)
+    private void DrawWorld(SKCanvas canvas, float width, float height)
     {
-        c.Save();
+        canvas.Save();
 
-        c.Translate(engine.CameraX, engine.CameraY);
-        c.Scale(engine.Zoom);
+        canvas.Translate(engine.CameraX, engine.CameraY);
+        canvas.Scale(engine.Zoom);
 
         if (map != null)
-            DrawCover(c, map, w, h);
+            DrawCover(canvas, map, width, height);
         else
-            c.Clear(new SKColor(139, 173, 105));
+            canvas.Clear(new SKColor(139, 173, 105));
 
-        c.Restore();
+        canvas.Restore();
 
         paint.Color = new SKColor(35, 29, 21, 220);
-        c.DrawRoundRect(
+
+        canvas.DrawRoundRect(
             new SKRect(12, 12, 265, 105),
-            15, 15, paint);
+            15,
+            15,
+            paint);
 
         paint.Color = new SKColor(220, 176, 82);
-        c.DrawCircle(48, 48, 25, paint);
+        canvas.DrawCircle(48, 48, 25, paint);
 
         text.Color = new SKColor(45, 35, 20);
         text.TextSize = 20;
-        c.DrawText("Д", 41, 55, text);
+
+        canvas.DrawText("Д", 41, 55, text);
 
         text.Color = SKColors.White;
         text.TextSize = 18;
-        c.DrawText(engine.Save.Nick, 85, 39, text);
+
+        canvas.DrawText(
+            engine.Save.Nick,
+            85,
+            39,
+            text);
 
         text.TextSize = 16;
-        c.DrawText($"Монеты: {engine.Save.Coins}", 85, 65, text);
-        c.DrawText($"Энергия: {(int)engine.Save.Energy}", 85, 88, text);
+
+        canvas.DrawText(
+            $"Монеты: {engine.Save.Coins}",
+            85,
+            65,
+            text);
+
+        canvas.DrawText(
+            $"Энергия: {(int)engine.Save.Energy}",
+            85,
+            88,
+            text);
+
+        DrawActionHint(canvas, width, height);
 
         paint.Color = SKColors.White;
-
-        DrawActionHint(c, w, h);
     }
 
-    private void DrawActionHint(SKCanvas c, float w, float h)
+    private void DrawActionHint(SKCanvas canvas, float width, float height)
     {
         paint.Color = new SKColor(30, 25, 18, 175);
-        c.DrawRoundRect(
-            new SKRect(w * .30f, h * .91f, w * .70f, h * .98f),
-            12, 12, paint);
+
+        canvas.DrawRoundRect(
+            new SKRect(
+                width * 0.30f,
+                height * 0.91f,
+                width * 0.70f,
+                height * 0.98f),
+            12,
+            12,
+            paint);
 
         text.Color = SKColors.White;
         text.TextSize = 15;
 
-        c.DrawText(
+        canvas.DrawText(
             "Нажимай на объекты дачи",
-            w * .36f, h * .955f, text);
-
-        paint.Color = SKColors.White;
+            width * 0.36f,
+            height * 0.955f,
+            text);
     }
 
-    private void DrawMessage(SKCanvas c, float w, float h)
+    private void DrawMessage(SKCanvas canvas, float width, float height)
     {
         paint.Color = new SKColor(35, 29, 21, 225);
 
-        c.DrawRoundRect(
-            new SKRect(w * .18f, h * .10f, w * .82f, h * .23f),
-            14, 14, paint);
+        canvas.DrawRoundRect(
+            new SKRect(
+                width * 0.18f,
+                height * 0.10f,
+                width * 0.82f,
+                height * 0.23f),
+            14,
+            14,
+            paint);
 
         text.Color = SKColors.White;
         text.TextSize = 20;
 
-        c.DrawText(
+        canvas.DrawText(
             engine.Message,
-            w * .22f, h * .18f, text);
-
-        paint.Color = SKColors.White;
+            width * 0.22f,
+            height * 0.18f,
+            text);
     }
 
     private void DrawCover(
-        SKCanvas c, SKBitmap bitmap, float w, float h)
+        SKCanvas canvas,
+        SKBitmap bitmap,
+        float width,
+        float height)
     {
         float scale = Math.Max(
-            w / bitmap.Width,
-            h / bitmap.Height);
+            width / bitmap.Width,
+            height / bitmap.Height);
 
-        float dw = bitmap.Width * scale;
-        float dh = bitmap.Height * scale;
+        float drawWidth = bitmap.Width * scale;
+        float drawHeight = bitmap.Height * scale;
 
-        var dst = new SKRect(
-            (w - dw) / 2,
-            (h - dh) / 2,
-            (w + dw) / 2,
-            (h + dh) / 2);
+        var destination = new SKRect(
+            (width - drawWidth) / 2,
+            (height - drawHeight) / 2,
+            (width + drawWidth) / 2,
+            (height + drawHeight) / 2);
 
-        c.DrawBitmap(bitmap, dst, paint);
+        canvas.DrawBitmap(bitmap, destination, paint);
     }
 
     private void DrawContain(
-        SKCanvas c, SKBitmap bitmap,
-        float left, float top, float right, float bottom)
+        SKCanvas canvas,
+        SKBitmap bitmap,
+        float left,
+        float top,
+        float right,
+        float bottom)
     {
-        float areaW = right - left;
-        float areaH = bottom - top;
+        float areaWidth = right - left;
+        float areaHeight = bottom - top;
 
         float scale = Math.Min(
-            areaW / bitmap.Width,
-            areaH / bitmap.Height);
+            areaWidth / bitmap.Width,
+            areaHeight / bitmap.Height);
 
-        float dw = bitmap.Width * scale;
-        float dh = bitmap.Height * scale;
+        float drawWidth = bitmap.Width * scale;
+        float drawHeight = bitmap.Height * scale;
 
-        var dst = new SKRect(
-            left + (areaW - dw) / 2,
-            top + (areaH - dh) / 2,
-            left + (areaW + dw) / 2,
-            top + (areaH + dh) / 2);
+        var destination = new SKRect(
+            left + (areaWidth - drawWidth) / 2,
+            top + (areaHeight - drawHeight) / 2,
+            left + (areaWidth + drawWidth) / 2,
+            top + (areaHeight + drawHeight) / 2);
 
-        c.DrawBitmap(bitmap, dst, paint);
+        canvas.DrawBitmap(bitmap, destination, paint);
     }
 
     public override bool OnTouchEvent(MotionEvent? e)
     {
-        if (e == null) return false;
+        if (e == null)
+            return false;
 
         scaleDetector.OnTouchEvent(e);
 
@@ -345,6 +452,7 @@ public sealed class GameView : SKCanvasView
 
                 lastX = e.GetX();
                 lastY = e.GetY();
+
                 InvalidateSurface();
                 return true;
 
@@ -354,7 +462,10 @@ public sealed class GameView : SKCanvasView
                     Math.Abs(e.GetY() - downY) < 14)
                 {
                     engine.Tap(
-                        e.GetX(), e.GetY(), Width, Height);
+                        e.GetX(),
+                        e.GetY(),
+                        Width,
+                        Height);
                 }
 
                 dragging = false;
