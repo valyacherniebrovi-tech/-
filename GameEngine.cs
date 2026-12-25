@@ -9,7 +9,7 @@ namespace StoroCompany.Dacha
 {
     public class GardenBedState
     {
-        public int Stage { get; set; } // 0=empty, 1=seeded/needs water, 2=growing, 3=ready
+        public int Stage { get; set; }
         public float Timer { get; set; }
     }
 
@@ -17,7 +17,7 @@ namespace StoroCompany.Dacha
     {
         public string Nickname { get; set; } = "Дачник";
         public string GoogleAccount { get; set; } = "";
-        public int AvatarType { get; set; } = 8; // индекс спрайта, -1 = фото из галереи
+        public int AvatarType { get; set; } = 8;
         public int Coins { get; set; } = 150;
         public int Energy { get; set; } = 100;
         public int BathTrashCount { get; set; } = 3;
@@ -77,7 +77,6 @@ namespace StoroCompany.Dacha
         private GamePhase _phase = GamePhase.Splash;
         private float _phaseTimer = 0f;
 
-        // Loading
         private readonly Queue<Action> _loadQueue = new Queue<Action>();
         private int _totalLoadSteps = 0;
         private int _completedLoadSteps = 0;
@@ -95,12 +94,10 @@ namespace StoroCompany.Dacha
         private int _currentTipIndex = 0;
         private float _tipSwitchTimer = 0f;
 
-        // Camera
         private float _viewW, _viewH, _density = 1f;
         private float _camZoom = 1.0f;
         private float _panX = 0f, _panY = 0f;
 
-        // Doors: 0=top gate, 1=bottom gates, 2=bathhouse door, 3=house door
         private readonly DoorOpening[] _doors =
         {
             new DoorOpening("Верхняя калитка", new SKRect(0.205f, 0.105f, 0.285f, 0.165f), true),
@@ -109,7 +106,6 @@ namespace StoroCompany.Dacha
             new DoorOpening("Дверь дома", new SKRect(0.355f, 0.335f, 0.392f, 0.425f), true)
         };
 
-        // Garden beds (6)
         private readonly SKRect[] _bedRects =
         {
             new SKRect(0.715f, 0.265f, 0.785f, 0.315f),
@@ -120,7 +116,6 @@ namespace StoroCompany.Dacha
             new SKRect(0.805f, 0.405f, 0.875f, 0.455f)
         };
 
-        // Cutscene
         private class CutsceneLine
         {
             public string Speaker;
@@ -142,7 +137,6 @@ namespace StoroCompany.Dacha
         private float _cutsceneTime = 0f;
         private SKRect _skipButtonRect;
 
-        // Gameplay state
         private SKPoint _playerRelPos = new SKPoint(0.36f, 0.45f);
         private SKPoint _playerTargetRelPos = new SKPoint(0.36f, 0.45f);
         private float _playerWalkPhase = 0f;
@@ -154,7 +148,6 @@ namespace StoroCompany.Dacha
         private float _neighborCooldown = 0f;
         private float _autoSaveTimer = 0f;
 
-        // Toast & Modal
         private string _toastText = "";
         private float _toastTimer = 0f;
 
@@ -362,8 +355,6 @@ namespace StoroCompany.Dacha
             catch { }
         }
 
-        // ---------- UPDATE ----------
-
         public void Update(float dt)
         {
             _phaseTimer += dt;
@@ -535,8 +526,6 @@ namespace StoroCompany.Dacha
                 SaveGame();
             }
         }
-
-        // ---------- TOUCH / CAMERA ----------
 
         public void CancelInteractionDrag()
         {
@@ -785,8 +774,6 @@ namespace StoroCompany.Dacha
             _doors[idx].AutoCloseTimer = seconds;
         }
 
-        // ---------- INTERACTIONS ----------
-
         private void HandleBathhouseClick()
         {
             if (Save.CarriedTrash > 0)
@@ -965,8 +952,6 @@ namespace StoroCompany.Dacha
                 ("Закрыть", CloseModal));
         }
 
-        // ---------- MODAL & TOAST ----------
-
         private void ShowToast(string text)
         {
             _toastText = text ?? "";
@@ -1004,8 +989,6 @@ namespace StoroCompany.Dacha
             }
             return idx;
         }
-
-        // ---------- RENDER ----------
 
         public void Render(SKCanvas canvas, int width, int height, float density)
         {
@@ -1944,8 +1927,6 @@ namespace StoroCompany.Dacha
             };
             canvas.DrawText(_toastText, rect.MidX, rect.MidY + 5f * d, textPaint);
         }
-
-        // ---------- DRAW HELPERS ----------
 
         private void DrawPlayrixPanel(
             SKCanvas canvas,
